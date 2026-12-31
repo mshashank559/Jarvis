@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {validateActions,parseModel} from "../supabase/functions/jarvis/policy.mjs";
+test("valid plan",()=>assert.deepEqual(validateActions([{type:"open_app",arg:"Calendar"}]),[{type:"open_app",arg:"Calendar"}]));
+test("refuses arbitrary shell",()=>assert.throws(()=>validateActions([{type:"shell",arg:"anything"}])));
+test("refuses memory writes from model",()=>assert.throws(()=>validateActions([{type:"remember",arg:"secret"}])));
+test("refuses destructive skill",()=>assert.throws(()=>validateActions([{type:"uninstall",arg:"App"}],true)));
+test("validates timer and alarm ranges",()=>{for(const x of [{type:"timer",arg:"86401"},{type:"alarm",arg:"99:99"}])assert.throws(()=>validateActions([x]));});
+test("refuses large workflows",()=>assert.throws(()=>validateActions(Array(6).fill({type:"home",arg:""}))));
+test("validates skill name",()=>assert.throws(()=>parseModel('{"reply":"x","actions":[{"type":"home","arg":""}]}',"skill")));
+test("uses plain screen response only",()=>assert.deepEqual(parseModel('{"actions":[{"type":"call","arg":"123"}]}',"screen"),{reply:'{"actions":[{"type":"call","arg":"123"}]}',actions:[]}));
+test("handles reasoning and JSON fences",()=>assert.equal(parseModel('<think>hidden</think>\n```json\n{"reply":"Ready","actions":[]}\n```',"plan").reply,"Ready"));
+test("malformed response never becomes action",()=>assert.throws(()=>parseModel("Open App now","plan")));

@@ -1,0 +1,4 @@
+project_id = "jarvis-personal"
+[functions.jarvis]
+verify_jwt = false
+# The function validates the bearer token using Supabase Auth before any AI call.
